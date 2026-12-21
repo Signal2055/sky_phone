@@ -1,0 +1,3 @@
+Source commit: d681b4b1f7796f3fd0c01edc77544eddd92ee9d4
+Source: https://github.com/sky-systems/sky_phone/tree/d681b4b1f7796f3fd0c01edc77544eddd92ee9d4
+Source archive: https://github.com/sky-systems/sky_phone/archive/d681b4b1f7796f3fd0c01edc77544eddd92ee9d4.zip

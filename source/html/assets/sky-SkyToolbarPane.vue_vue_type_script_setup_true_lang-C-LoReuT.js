@@ -1,0 +1,1 @@
+import{d as t,o as a,h as n,_ as s,bh as r,w as p,bg as c}from"./sky-main-I1qUUenT.js";const _=t({inheritAttrs:!1,__name:"SkyToolbarPane",props:{component:{default:"div"}},setup(o){return(e,l)=>(a(),n(s,r({component:o.component},e.$attrs,{class:"sky-toolbar-pane"}),{default:p(()=>[c(e.$slots,"default")]),_:3},16,["component"]))}});export{_};
