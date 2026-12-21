@@ -1,6 +1,8 @@
 local phone_open_handler
 local pending_phone_opens = {}
 local server_started = false
+local darkchat_post_limits = {}
+local darkchat_author_salt = nil
 
 local function flush_pending_phone_opens()
     if not server_started or not phone_open_handler then
@@ -111,6 +113,42 @@ local function affected_rows(result)
 
     return type(result) == "table" and tonumber(result.affectedRows) or 0
 end
+
+local function darkchat_pseudonym(source)
+    if not darkchat_author_salt then
+        local rows = Bridge.Database.Query("SELECT REPLACE(UUID(), '-', '') AS `salt`", {})
+        local salt = rows[1] and rows[1].salt
+        if type(salt) ~= "string" or #salt ~= 32 then
+            error("[sky_phone] Could not initialize Darkchat pseudonym salt.")
+        end
+        darkchat_author_salt = salt
+    end
+    local citizenid = Bridge.Framework.GetIdentifier(source)
+    if type(citizenid) ~= "string" or citizenid == "" then
+        return nil
+    end
+    local rows = Bridge.Database.Query([[
+        SELECT CONCAT('dc_', LEFT(SHA2(CONCAT(?, ':', ?), 256), 32)) AS `pseudonym`
+    ]], { darkchat_author_salt, citizenid })
+    local pseudonym = rows[1] and rows[1].pseudonym
+    if type(pseudonym) ~= "string" or not pseudonym:match("^dc_[0-9a-f]+$") then
+        error("[sky_phone] Could not generate a Darkchat pseudonymous author ID.")
+    end
+    return pseudonym
+end
+
+local function darkchat_rate_limited(source, maximum, window_seconds)
+    local now = os.time()
+    local entry = darkchat_post_limits[source]
+    if not entry or now - entry.startedAt >= window_seconds then
+        darkchat_post_limits[source] = { count = 1, startedAt = now }
+        return false
+    end
+    if entry.count >= maximum then return true end
+    entry.count = entry.count + 1
+    return false
+end
+
 
 local function reserve_imei()
     local imei = SkyPhoneImei.Reserve(function()
@@ -1171,11 +1209,90 @@ Bridge.Callbacks.Register("sky_phone:device:notification-open", function(source,
     return { success = true }
 end)
 
+local function normalize_darkchat_post_text(value, maximum)
+    if type(value) ~= "string" then return nil end
+    local normalized = value:match("^%s*(.-)%s*$")
+    if #normalized > maximum or normalized:find("[%c]") then return nil end
+    local length = utf8.len(normalized)
+    if not length or length > maximum then return nil end
+    return normalized
+end
+
+Bridge.Callbacks.Register("sky_phone:deepweb:public-list", function(source)
+    if not SkyPhone.IsAppEnabled("deepweb") then
+        return { success = false, error = "disabled" }
+    end
+    if not SkyPhone.AllowOperation(source, "deepweb_public_list", 30, 60) then
+        return { success = false, error = "rate_limited" }
+    end
+    if not SkyPhone.RequireDeviceSession(source) then
+        return { success = false, error = "device_not_open" }
+    end
+    local rows = Bridge.Database.Query([[
+        SELECT `id`, `nickname`, `body`, `created_at`
+        FROM `sky_phone_deepweb_posts`
+        WHERE `status` = 'visible'
+        ORDER BY `created_at` DESC, `id` DESC
+        LIMIT 100
+    ]], {})
+    local posts = {}
+    for _, row in ipairs(rows) do
+        posts[#posts + 1] = {
+            id = row.id,
+            nickname = row.nickname,
+            body = row.body,
+            createdAt = tostring(row.created_at),
+            authorContact = { postId = row.id },
+        }
+    end
+    return { success = true, data = { posts = posts } }
+end)
+
+Bridge.Callbacks.Register("sky_phone:deepweb:public-post", function(source, data)
+    if not SkyPhone.IsAppEnabled("deepweb") then
+        return { success = false, error = "disabled" }
+    end
+    if type(data) ~= "table" then return { success = false, error = "invalid_request" } end
+    if not SkyPhone.AllowOperation(source, "deepweb_public_post", 3, 60) then
+        return { success = false, error = "rate_limited" }
+    end
+    local nickname = normalize_darkchat_post_text(data.nickname or "", 24)
+    local body = normalize_darkchat_post_text(data.body, 500)
+    if not nickname or not body or body == "" then
+        return { success = false, error = "invalid_post" }
+    end
+    if not SkyPhone.RequireDeviceSession(source) then
+        return { success = false, error = "device_not_open" }
+    end
+    local identifier = Bridge.Framework.GetIdentifier(source)
+    if type(identifier) ~= "string" or identifier == "" then
+        return { success = false, error = "player_unavailable" }
+    end
+    local pseudonym = darkchat_pseudonym(source)
+    if not pseudonym then return { success = false, error = "player_unavailable" } end
+    local ids = Bridge.Database.Query("SELECT UUID() AS `id`", {})
+    local id = ids[1] and ids[1].id
+    if type(id) ~= "string" then error("[sky_phone] Could not generate a Darkchat post id.") end
+    local result = Bridge.Database.Query([[
+        INSERT INTO `sky_phone_deepweb_posts`
+            (`id`, `author_pseudonym`, `author_identifier`, `nickname`, `body`, `status`)
+        VALUES (?, ?, ?, ?, ?, 'visible')
+    ]], { id, pseudonym, identifier, nickname ~= "" and nickname or "Anonymous", body })
+    if affected_rows(result) ~= 1 then return { success = false, error = "request_failed" } end
+
+    -- The public channel reveals only its optional display alias and a post
+    -- reference for server-validated contact. The author's stable pseudonym and
+    -- account identifier stay server-side for audit/contact resolution.
+    TriggerClientEvent("sky_phone:deepweb:changed", -1, { postId = id })
+    return { success = true, data = { id = id } }
+end)
+
 AddEventHandler("playerDropped", function()
     SkyPhoneCompanies.ClearCallAvailability(source)
     sessions[source] = nil
     discard_equipped_phone_number(source)
     operation_attempts[source] = nil
+    darkchat_post_limits[source] = nil
     phone_open_in_progress[source] = nil
     character_device_cache[source] = nil
     device_network_revisions[source] = nil
@@ -1186,6 +1303,7 @@ AddEventHandler("onResourceStop", function(resource_name)
     if resource_name == GetCurrentResourceName() then
         sessions = {}
         operation_attempts = {}
+        darkchat_post_limits = {}
         phone_open_in_progress = {}
         character_device_cache = {}
         preferred_device_imeis = {}

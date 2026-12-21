@@ -193,7 +193,8 @@ local function message_payload(row, profile_id)
     return {
         id = row.id,
         conversationId = row.conversation_id,
-        direction = tonumber(row.sender_profile_id) == tonumber(profile_id) and "sent" or "received",
+        direction = row.sender_profile_id == nil and "received"
+            or (tonumber(row.sender_profile_id) == tonumber(profile_id) and "sent" or "received"),
         senderProfileId = tonumber(row.sender_profile_id),
         messageType = deleted_everywhere and "system" or row.message_type,
         body = deleted_everywhere and "message_deleted" or row.body,
@@ -245,7 +246,7 @@ local function list_conversations(profile_id)
             latest.`created_at` AS `last_at`, latest.`deleted_for_everyone`,
             (SELECT COUNT(*) FROM `sky_phone_darkchat_messages` unread
                 WHERE unread.`conversation_id` = conversation.`id`
-                    AND unread.`sender_profile_id` <> mine.`profile_id`
+                    AND (unread.`sender_profile_id` <> mine.`profile_id` OR unread.`sender_profile_id` IS NULL)
                     AND unread.`created_at` > COALESCE(mine.`last_read_at`, '1970-01-01')
                     AND (unread.`expires_at` IS NULL OR unread.`expires_at` > CURRENT_TIMESTAMP)) AS `unread`
         FROM `sky_phone_darkchat_members` mine
@@ -282,6 +283,7 @@ local function list_conversations(profile_id)
             blocked = row.blocked_by_me ~= nil,
             lastMessage = row.deleted_for_everyone == 1 and "message_deleted" or row.last_body or "",
             lastMessageType = row.deleted_for_everyone == 1 and "system" or row.last_type or "system",
+            unreadTip = row.last_type == "text" and row.last_body and row.last_body:sub(1, 7) == "UNREAD:" or false,
             lastMessageAt = row.last_at or row.updated_at,
             unread = tonumber(row.unread) or 0,
         }
@@ -343,6 +345,94 @@ local function valid_voice(data)
         waveform = json.encode(waveform),
     }
 end
+
+local raid_tip_profile_id
+local function ensure_raid_tip_profile()
+    if raid_tip_profile_id then return raid_tip_profile_id end
+    local email = "signal-raid-tip@signal.invalid"
+    Bridge.Database.Query(
+        "INSERT IGNORE INTO `sky_phone_accounts` (`email`, `password`) VALUES (?, ?)",
+        { email, uuid() }
+    )
+    local accounts = Bridge.Database.Query(
+        "SELECT `id` FROM `sky_phone_accounts` WHERE `email` = ? LIMIT 1",
+        { email }
+    )
+    local account_id = accounts[1] and tonumber(accounts[1].id)
+    if not account_id then return nil end
+    local profile = load_profile(account_id) or create_profile(account_id)
+    if not profile then return nil end
+    Bridge.Database.Query([[
+        UPDATE `sky_phone_darkchat_profiles`
+        SET `alias` = 'Unknown', `notification_mode` = 'private', `activity_visible` = 0
+        WHERE `id` = ?
+    ]], { profile.id })
+    raid_tip_profile_id = tonumber(profile.id)
+    return raid_tip_profile_id
+end
+
+local function create_raid_tip(target_charter_id, raid_id, site_label)
+    target_charter_id = math.tointeger(tonumber(target_charter_id))
+    if not target_charter_id or type(raid_id) ~= "string" or #raid_id > 64
+        or type(site_label) ~= "string" or #site_label == 0 or #site_label > 100 then
+        return { success = false, error = "invalid_raid_tip" }
+    end
+
+    local leaders = Bridge.Database.Query([[
+        SELECT leader.`citizenid`, profile.`id` AS `profile_id`
+        FROM `signal_charters` charter
+        JOIN `signal_members` leader
+            ON leader.`charter_id` = charter.`id`
+            AND leader.`citizenid` COLLATE utf8mb4_unicode_ci = charter.`leader_citizenid` COLLATE utf8mb4_unicode_ci
+        JOIN `sky_phone_character_devices` character_device
+            ON character_device.`owner_identifier` = leader.`citizenid` COLLATE utf8mb4_unicode_ci
+        JOIN `sky_phone_devices` device ON device.`imei` = character_device.`device_imei`
+        JOIN `sky_phone_darkchat_profiles` profile ON profile.`account_id` = device.`account_id`
+        WHERE charter.`id` = ? AND charter.`dissolved_at` IS NULL
+        ORDER BY profile.`id` LIMIT 1
+    ]], { target_charter_id })
+    local target = leaders and leaders[1]
+    if not target then return { success = false, error = "leader_has_no_darkchat_profile" } end
+
+    local system_profile_id = ensure_raid_tip_profile()
+    if not system_profile_id then return { success = false, error = "system_profile_unavailable" } end
+    local conversation_id = uuid()
+    local created = Bridge.Database.Transaction({
+        {
+            query = "INSERT INTO `sky_phone_darkchat_conversations` (`id`) VALUES (?)",
+            params = { conversation_id },
+        },
+        {
+            query = "INSERT INTO `sky_phone_darkchat_members` (`conversation_id`, `profile_id`, `notifications_enabled`, `read_receipts`, `last_read_at`) VALUES (?, ?, 1, 0, NULL)",
+            params = { conversation_id, target.profile_id },
+        },
+        {
+            query = "INSERT INTO `sky_phone_darkchat_members` (`conversation_id`, `profile_id`, `notifications_enabled`, `read_receipts`, `last_read_at`) VALUES (?, ?, 0, 0, CURRENT_TIMESTAMP)",
+            params = { conversation_id, system_profile_id },
+        },
+    })
+    if not created then return { success = false, error = "conversation_create_failed" } end
+
+    local body = ("UNREAD: Directorate activity detected near %s. Raid reference %s. Move sensitive supplies and avoid the site until the alert clears."):format(site_label, raid_id)
+    Bridge.Database.Query([[
+        INSERT INTO `sky_phone_darkchat_messages`
+            (`id`, `conversation_id`, `sender_profile_id`, `message_type`, `body`)
+        VALUES (?, ?, ?, 'text', ?)
+    ]], { uuid(), conversation_id, system_profile_id, body })
+    Bridge.Database.Query(
+        "UPDATE `sky_phone_darkchat_conversations` SET `updated_at` = CURRENT_TIMESTAMP WHERE `id` = ?",
+        { conversation_id }
+    )
+    notify_profile(tonumber(target.profile_id), "sky_phone:darkchat:new", {
+        conversationId = conversation_id,
+        sender = "Unknown",
+        messageType = "text",
+        preview = "An unread operation tip has arrived.",
+    })
+    return { success = true, conversationId = conversation_id }
+end
+
+exports("CreateAnonymousRaidTip", create_raid_tip)
 
 Bridge.Callbacks.Register("sky_phone:darkchat:bootstrap", function(source)
     local account, error_response = SkyPhone.RequireAccount(source)

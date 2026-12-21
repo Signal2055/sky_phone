@@ -28,10 +28,8 @@ local callback_groups = {
         bootstrap register login logout quote execute deposit withdraw update-profile recipient transfer watch
     ]],
     ["custom-app"] = [[storage:get storage:set authorize install uninstall]],
-    darkchat = [[
-        bootstrap create-profile delete-profile update-profile start thread send media react
-        message-action update-conversation add-contact remove-contact block report clear
-    ]],
+    deepweb = [[public-list public-post]],
+    ["darkchat-e2e"] = [[key-register invite requests respond contacts messages send]],
     device = [[save notification-open factory-reset]],
     easyshare = [[bootstrap own-contact set-visibility request respond cancel]],
     feather = [[

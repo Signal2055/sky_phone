@@ -500,6 +500,7 @@ local function refresh_bundled_policies()
                 id = manifest.id,
                 ownerResource = current_resource,
                 permissions = build_permission_set(manifest.permissions),
+                store = manifest.store,
             })
             if not registered then
                 error(("[sky_phone] Could not register bundled custom app policy '%s': %s"):format(

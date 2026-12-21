@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en" data-department="comms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <!-- MONOLITH-UI design tokens (Gate 7): served cross-resource from the
+       monolith-ui resource's files{}. If monolith-ui is stopped this 404s
+       harmlessly — every var(--mono-*, <legacy>) below keeps the pre-
+       unification palette as its fallback. -->
+  <link rel="stylesheet" href="https://cfx-nui-monolith-ui/web/tokens.css">
+  <title>DarkChat</title>
+  <style>
+    :root{font-family:var(--mono-font-editorial,Inter),ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--mono-color-text,#e7e3ea);background:var(--mono-color-void,#08070c);font-synthesis:none;--muted:var(--mono-color-muted,#8b8496);--line:var(--mono-edge-struct,#241f2e);--violet:var(--mono-dept-comms,#b98cff);--amber:var(--mono-dept-transit,#ffc35c);--red:var(--mono-status-error,#ff5d73);--ok:var(--mono-status-success,#7fe3a8)}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#1d1430 0,transparent 42%),linear-gradient(160deg,#0d0a13,#08070c 60%);font-size:14px}
+    button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
+    .app{max-width:560px;min-height:100vh;margin:auto;padding:20px 16px 90px;display:flex;flex-direction:column}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:14px}
+    .brand{display:flex;align-items:center;gap:10px}.mark{width:36px;height:36px;border:1px solid #8f6cd6;background:#170f26;color:var(--violet);display:grid;place-items:center;font-weight:900;font-size:17px;clip-path:polygon(0 0,100% 0,100% 72%,72% 100%,0 100%)}
+    h1{font-size:15px;letter-spacing:.16em;margin:0}.sub{color:var(--muted);font-size:10px;letter-spacing:.06em}
+    .lock{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.1em;color:var(--ok);border:1px solid #2b4a3a;background:#0e1b15;padding:5px 8px;border-radius:3px}
+    .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+    .notice{margin:14px 0;padding:10px 11px;border:1px solid #3b3050;background:#150f1e;color:#b6a8c9;font-size:10.5px;line-height:1.55}
+    .notice strong{color:var(--violet);letter-spacing:.08em}
+    .ident{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:4px;padding:9px 11px;background:#100c17;font-size:10px;color:var(--muted)}
+    .ident code{color:#d9c9f5;font-family:var(--mono-font-tech,ui-monospace),SFMono-Regular,Menlo,monospace;letter-spacing:.06em}
+    .section{margin-top:18px}
+    .section h2{margin:0 0 9px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#9b93a8;display:flex;justify-content:space-between;align-items:center}
+    .section h2 span{color:#6f677c;letter-spacing:.04em;text-transform:none;font-size:9.5px}
+    .row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:#0f0b16;border-radius:4px;padding:11px;margin-bottom:8px}
+    .row:hover{border-color:#5d4a86}
+    .avatar{width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid #51406f;background:#1a1227;color:#d6bcff;font-size:11px;font-weight:800;border-radius:3px}
+    .meta{min-width:0;flex:1}.meta strong{display:block;font-size:12.5px;color:#e8dff5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .meta small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+    .actions{display:flex;gap:6px;flex:none}
+    .btn{border:1px solid #4b3d63;background:#171022;border-radius:3px;padding:7px 10px;font-size:10px;letter-spacing:.06em}
+    .btn.primary{background:var(--violet);border-color:var(--violet);color:#160c25;font-weight:800}
+    .btn.ghost{color:#b9aecb}
+    .empty{border:1px dashed #2d2739;border-radius:4px;padding:22px 14px;text-align:center;color:var(--muted);font-size:11.5px;line-height:1.6}
+    .err{color:var(--red);font-size:11px;min-height:14px;margin-top:8px;line-height:1.4}
+    .thread{display:flex;flex-direction:column;gap:8px;padding:6px 0 12px;max-height:52vh;overflow-y:auto}
+    .bubble{max-width:82%;padding:9px 11px;border-radius:8px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line)}
+    .bubble.mine{align-self:flex-end;background:#241738;border-color:#4b3570}
+    .bubble.theirs{align-self:flex-start;background:#110d18}
+    .bubble time{display:block;font-size:9px;color:#7d7489;margin-top:5px}
+    .compose{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(8,7,12,.2),#08070c 40%);padding:10px 16px 14px;border-top:1px solid var(--line)}
+    .compose-inner{max-width:560px;margin:auto;display:flex;gap:8px;align-items:flex-end}
+    textarea{flex:1;min-height:42px;max-height:96px;resize:none;background:#0b0812;border:1px solid #2a2336;border-radius:5px;padding:10px;line-height:1.45;outline:none}
+    textarea:focus{border-color:#6d55a0}
+    .loading{color:var(--muted);font-size:11.5px;padding:16px 0;text-align:center}
+    .back{margin-bottom:12px;font-size:10px;letter-spacing:.1em;color:#a795c4}
+    .skeleton{opacity:.6}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand"><div class="mark">D</div><div><h1>DARKCHAT</h1><div class="sub">Private relay / contact only</div></div></div>
+      <div class="lock"><i class="dot"></i> E2E</div>
+    </header>
+
+    <section class="notice"><strong>CIPHERTEXT RELAY</strong><br>Messages are sealed on this device before they leave it. The relay stores ciphertext and routing metadata only — who talks to whom, and when. Nothing here is public.</section>
+    <div class="ident"><span>DEVICE KEY</span><code id="fingerprint">not registered</code></div>
+    <div class="err" id="error" role="status"></div>
+
+    <div id="views"></div>
+  </main>
+
+  <script>
+  (()=>{
+    const APP_ID='darkchat-secure', PROTOCOL=1, IDENTITY_KEY='identity-v1';
+    const views=document.querySelector('#views'), errorEl=document.querySelector('#error'), fpEl=document.querySelector('#fingerprint');
+    let ready=false, identity=null, contacts=[], requests=[], activeInvite=null, activeAlias='', pendingInvite=null, busy=false, poll=null;
+    const sharedKeys=new Map();
+    const requests_in_flight=new Map();
+    let seq=0;
+
+    const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
+    const unb64=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+    const hex=bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const stamp=value=>{const d=new Date(String(value).replace(' ','T')+'Z');return isNaN(d)?String(value||''):d.toLocaleString()};
+    function fail(message){errorEl.textContent=message||''}
+
+    function hostRequest(method,payload){
+      const requestId=`dc-${++seq}-${Date.now()}`;
+      return new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{requests_in_flight.delete(requestId);reject(new Error('timeout'))},15000);
+        requests_in_flight.set(requestId,{resolve,reject,timer});
+        parent.postMessage({type:'sky-phone-app:request',requestId,method,payload,protocolVersion:PROTOCOL},'*');
+      });
+    }
+
+    async function call(namespace,action,payload={}){
+      const resource=typeof GetParentResourceName==='function'?GetParentResourceName():'sky_phone';
+      const response=await fetch(`https://${resource}/${namespace}:${action}`,{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify(payload)});
+      if(!response.ok)throw new Error(`relay ${response.status}`);
+      const reply=await response.json();
+      if(!reply.success)throw new Error(reply.error||'request_failed');
+      return reply.data;
+    }
+
+    async function storageGet(key){
+      const reply=await hostRequest('device.storage.get',{key});
+      if(!reply.success)throw new Error(reply.error||'storage_failed');
+      return reply.data;
+    }
+    async function storageSet(key,value,revision){
+      const reply=await hostRequest('device.storage.set',{key,revision,value});
+      if(reply.success)return true;
+      if(reply.error==='storage_conflict'&&reply.data&&typeof reply.data.revision==='number'){
+        const retry=await hostRequest('device.storage.set',{key,revision:reply.data.revision,value});
+        if(retry.success)return true;
+        throw new Error(retry.error||'storage_failed');
+      }
+      throw new Error(reply.error||'storage_failed');
+    }
+
+    async function ensureIdentity(){
+      if(identity)return identity;
+      let stored=null, revision=0;
+      try{stored=await storageGet(IDENTITY_KEY);revision=stored?.revision||0}catch(e){return null}
+      if(stored?.exists&&stored.value?.privateJwk&&stored.value?.publicKey){
+        const privateKey=await crypto.subtle.importKey('jwk',stored.value.privateJwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
+        identity={privateKey,publicKey:stored.value.publicKey,fingerprint:stored.value.fingerprint};
+        fpEl.textContent=identity.fingerprint||'unregistered';
+        return identity;
+      }
+      const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+      const raw=new Uint8Array(await crypto.subtle.exportKey('raw',pair.publicKey));
+      const publicKey=b64(raw);
+      const fingerprint=hex(await crypto.subtle.digest('SHA-256',raw)).slice(0,16);
+      const privateJwk=await crypto.subtle.exportKey('jwk',pair.privateKey);
+      await call('darkchat-e2e','key-register',{publicKey,fingerprint});
+      await storageSet(IDENTITY_KEY,{privateJwk,publicKey,fingerprint},revision);
+      identity={privateKey:pair.privateKey,publicKey,fingerprint};
+      fpEl.textContent=fingerprint;
+      return identity;
+    }
+
+    async function sharedKey(peerPublicKey){
+      if(sharedKeys.has(peerPublicKey))return sharedKeys.get(peerPublicKey);
+      const me=await ensureIdentity();
+      if(!me)throw new Error('no_device_key');
+      const peer=await crypto.subtle.importKey('raw',unb64(peerPublicKey),{name:'ECDH',namedCurve:'P-256'},false,[]);
+      const key=await crypto.subtle.deriveKey({name:'ECDH',public:peer},me.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+      sharedKeys.set(peerPublicKey,key);
+      return key;
+    }
+
+    async function seal(peerPublicKey,text){
+      const key=await sharedKey(peerPublicKey);
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text));
+      return {iv:b64(iv),ciphertext:b64(ciphertext)};
+    }
+    async function openSealed(peerPublicKey,iv,ciphertext){
+      try{
+        const key=await sharedKey(peerPublicKey);
+        const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},key,unb64(ciphertext));
+        return new TextDecoder().decode(plain);
+      }catch(e){return '[message could not be verified]'}
+    }
+
+    function initials(alias){const clean=String(alias||'?').replace(/^dc_/,'');return clean.slice(0,2).toUpperCase()}
+
+    function renderList(){
+      errorEl.textContent='';
+      const parts=[];
+      if(requests.length){
+        parts.push('<section class="section"><h2>Contact requests <span>'+requests.length+' pending</span></h2>');
+        for(const row of requests){
+          parts.push(`<div class="row"><span class="avatar">${esc(initials(row.peerAlias))}</span><span class="meta"><strong>${esc(row.peerAlias)}</strong><small>asks for a private line</small></span><span class="actions"><button class="btn primary" data-accept="${esc(row.inviteId)}">Accept</button><button class="btn ghost" data-decline="${esc(row.inviteId)}">Ignore</button></span></div>`);
+        }
+        parts.push('</section>');
+      }
+      parts.push('<section class="section"><h2>Lines <span>'+contacts.length+'</span></h2>');
+      if(!contacts.length){
+        parts.push('<div class="empty">No private lines yet.<br>Find someone on Deepweb and open a line from their alias.</div>');
+      }else{
+        for(const row of contacts){
+          parts.push(`<button class="row" data-open="${esc(row.inviteId)}" data-alias="${esc(row.peerAlias)}"><span class="avatar">${esc(initials(row.peerAlias))}</span><span class="meta"><strong>${esc(row.peerAlias)}</strong><small>sealed line · tap to read</small></span></button>`);
+        }
+      }
+      parts.push('</section>');
+      views.innerHTML=parts.join('');
+    }
+
+    function renderThread(bubbles){
+      const rows=bubbles.map(item=>`<div class="bubble ${item.mine?'mine':'theirs'}">${esc(item.text)}<time>${esc(item.at)}</time></div>`).join('');
+      views.innerHTML=`<section class="section"><button class="back" id="back">← LINES</button><h2>${esc(activeAlias||'sealed line')}</h2><div class="thread" id="thread">${rows||'<div class="empty">No messages yet. Say something only they can read.</div>'}</div></section>`;
+      const thread=document.querySelector('#thread');
+      if(thread)thread.scrollTop=thread.scrollHeight;
+      document.querySelector('#back').addEventListener('click',()=>{activeInvite=null;renderList();refresh()});
+      if(!document.querySelector('#compose')){
+        const bar=document.createElement('form');
+        bar.className='compose';bar.id='compose';
+        bar.innerHTML='<div class="compose-inner"><textarea id="draft" maxlength="1200" placeholder="Sealed message…"></textarea><button class="btn primary" type="submit" id="sendBtn">SEAL ↗</button></div>';
+        document.body.append(bar);
+        bar.addEventListener('submit',event=>{event.preventDefault();sendDraft()});
+      }
+    }
+
+    function teardownCompose(){const bar=document.querySelector('#compose');if(bar)bar.remove()}
+
+    async function refresh(){
+      if(!ready||busy)return;
+      try{
+        const me=await ensureIdentity();
+        if(!me){fail('Device key unavailable — reopen DarkChat.');return}
+        const [contactData,requestData]=await Promise.all([call('darkchat-e2e','contacts'),call('darkchat-e2e','requests')]);
+        contacts=Array.isArray(contactData?.contacts)?contactData.contacts:[];
+        requests=Array.isArray(requestData?.requests)?requestData.requests:[];
+        if(pendingInvite){
+          const match=[...contacts,...requests].find(row=>row.inviteId===pendingInvite);
+          if(match){pendingInvite=null;await openThread(match.inviteId,match.peerAlias);return}
+        }
+        if(activeInvite)await loadThread();else{teardownCompose();renderList()}
+      }catch(e){
+        if(e.message==='rate_limited')return;
+        fail(describe(e.message));
+      }
+    }
+
+    function describe(code){
+      return ({
+        register_key_first:'Register your device key: reopen DarkChat once the line returns.',
+        recipient_not_on_darkchat:'That alias has not installed DarkChat yet.',
+        contact_unavailable:'No private line to that alias exists yet.',
+        registration_required:'DarkChat needs a registered device before messages relay.',
+        post_not_found:'That Deepweb transmission is gone.',
+        rate_limited:'Relay throttled. Wait a moment.',
+        no_device_key:'Device key unavailable — reopen DarkChat.',
+        invalid_encrypted_message:'The relay rejected that sealed message.',
+        conversation_not_found:'That line is not open to you.',
+        timeout:'The relay did not answer. Try again.',
+      })[code]||('Relay error: '+code);
+    }
+
+    async function loadThread(){
+      const meta=[...contacts,...requests].find(row=>row.inviteId===activeInvite);
+      if(!meta){activeInvite=null;renderList();return}
+      if(!activeAlias)activeAlias=meta.peerAlias;
+      const data=await call('darkchat-e2e','messages',{inviteId:activeInvite});
+      const rows=Array.isArray(data?.messages)?data.messages:[];
+      const bubbles=[];
+      for(const row of rows){
+        bubbles.push({mine:row.mine===true,text:await openSealed(meta.peerPublicKey,row.iv,row.ciphertext),at:stamp(row.createdAt)});
+      }
+      bubbles.reverse();
+      renderThread(bubbles);
+    }
+
+    async function openThread(inviteId,alias){
+      activeInvite=inviteId;activeAlias=alias||'';
+      busy=true;
+      try{await loadThread()}catch(e){fail(describe(e.message))}finally{busy=false}
+    }
+
+    async function sendDraft(){
+      const draft=document.querySelector('#draft');if(!draft||!activeInvite)return;
+      const text=draft.value.trim();if(!text)return;
+      const meta=[...contacts,...requests].find(row=>row.inviteId===activeInvite);
+      if(!meta){fail('That line is closed.');return}
+      const button=document.querySelector('#sendBtn');button.disabled=true;
+      try{
+        const sealed=await seal(meta.peerPublicKey,text);
+        await call('darkchat-e2e','send',{inviteId:activeInvite,iv:sealed.iv,ciphertext:sealed.ciphertext});
+        draft.value='';
+        await loadThread();
+      }catch(e){fail(describe(e.message))}
+      finally{button.disabled=false}
+    }
+
+    async function respond(inviteId,accept){
+      busy=true;
+      try{
+        await call('darkchat-e2e','respond',{inviteId,accept});
+        await refresh();
+      }catch(e){fail(describe(e.message))}
+      finally{busy=false}
+    }
+
+    document.addEventListener('click',event=>{
+      const target=event.target.closest('[data-accept],[data-decline],[data-open]');
+      if(!target)return;
+      if(target.dataset.accept)respond(target.dataset.accept,true);
+      else if(target.dataset.decline)respond(target.dataset.decline,false);
+      else if(target.dataset.open)openThread(target.dataset.open,target.dataset.alias);
+    });
+
+    window.addEventListener('message',event=>{
+      const message=event.data;
+      if(!message||typeof message!=='object')return;
+      if(message.type==='sky-phone-app:response'){
+        const pending=requests_in_flight.get(message.requestId);
+        if(!pending)return;
+        requests_in_flight.delete(message.requestId);
+        clearTimeout(pending.timer);
+        pending.resolve(message);
+        return;
+      }
+      if(message.appId&&message.appId!==APP_ID)return;
+      if(message.type==='sky-phone-app:context'){
+        if(message.protocolVersion!==PROTOCOL)return;
+        event.source?.postMessage({type:'sky-phone-app:ready',protocolVersion:PROTOCOL,appId:APP_ID},'*');
+        return;
+      }
+      if(message.type==='sky-phone-app:message'&&message.payload?.event==='darkchat:changed'){
+        if(ready)refresh();
+        return;
+      }
+      if(message.type==='sky-phone-app:open'){
+        ready=true;
+        const inviteId=message.data?.inviteId||message.data?.data?.inviteId;
+        if(typeof inviteId==='string'&&inviteId.length===36)pendingInvite=inviteId;
+        if(!poll)poll=setInterval(refresh,6000);
+        refresh();
+      }
+    });
+
+    window.addEventListener('load',()=>{parent.postMessage({type:'sky-phone-app:ready',protocolVersion:PROTOCOL,appId:APP_ID},'*')});
+    window.addEventListener('beforeunload',()=>{if(poll)clearInterval(poll)});
+  })();
+  </script>
+</body>
+</html>

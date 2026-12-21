@@ -24,7 +24,7 @@
 -- /phonepanel. Frontend builds snapshot the shipped defaults from config.lua and
 -- media.lua into source/shared/config_default.lua.
 Config.PhoneConfigurator = {
-    Enabled = true,
+    Enabled = false,
 }
 
 -- Fixed server permissions. These values remain authoritative even while the
@@ -81,13 +81,13 @@ Config.CustomTones = {
 
 -- Core, framework and device
 Config.Bridge = {
-    Framework = "auto", -- auto, esx, qbox, qb
+    Framework = "qbox", -- auto, esx, qbox, qb
     -- auto, ak47, codem, core, jaksam, jpr, lj, mf, one, origen, ox, ps, qb, qs, smx, tgiann, hex, esx
     -- Compatibility aliases: qb-inv -> qb, qbox -> ox
-    Inventory = "auto",
+    Inventory = "ox",
     Locale = "en",
     CallbackTimeout = 15000,
-    Debug = false, -- true: show debug/info output; warnings and errors are always shown
+    Debug = true, -- true: show debug/info output; warnings and errors are always shown
 }
 
 Config.Command = "phone"
@@ -99,7 +99,7 @@ Config.Phone = {
     BlockWhenCuffed = true, -- false permits phone/voice use while handcuffed
     Item = "phone",
     Unique = true, -- true: data follows each phone item; false: one persistent phone per character; forced false for metadata-free inventories
-    Keybind = "F1", -- default keyboard key; false disables it; existing player rebindings take priority
+    Keybind = false, -- MONOLITH: F1 is the OS key now (+monolith_os); the phone is a launcher app inside the OS. Revert to "F1" if monolith-ui is disabled.
     OpenRequestsPerMinute = 20,
     AllowMovement = true, -- true: game input stays active while the mobile phone is open
     -- Extra GTA control IDs blocked while the phone is open (0-360, no duplicates).
@@ -110,54 +110,55 @@ Config.Phone = {
         Enabled = true, -- hold the configured control to hide the cursor and look around; independent of AllowMovement
         Control = 19, -- INPUT_CHARACTER_WHEEL (Left Alt by default); a GTA control ID, not a keyboard key
     },
-    DevelopmentCommand = true,
-    DeviceName = "iFruit Phone",
+    DevelopmentCommand = false,
+    DeviceName = "CIVIC DECK",
 }
 
 -- Server-wide availability for bundled apps. Set an entry to false to hide it
 -- from every phone, the App Store and per-device app management.
 Config.Apps = {
     ["app-store"] = true,
-    banking = true,
-    billing = true,
+    banking = false,
+    billing = false,
     calculator = true,
     calendar = true,
     camera = true,
-    citymarkt = true,
+    citymarkt = false,
     citywarn = true,
     clock = true,
     companies = true,
-    crewlink = true,
-    crypto = true,
-    darkchat = true,
-    feather = true,
-    flare = true,
-    fliptok = true,
-    garage = true,
+    crewlink = false, -- Sky's generic crew/presence system is not Charter membership.
+    crypto = false,
+    darkchat = false, -- prevent Sky's legacy server-stored chats from appearing beside encrypted DarkChat.
+    feather = false,
+    flare = false,
+    fliptok = false,
+    garage = true, -- valet: NPC driver delivers owned vehicle to you (qbox bridge verified)
     health = true,
-    house = true,
-    knoway = false, -- Configure the bundled knowayest model (or a verified custom model), then enable.
-    ["local-pages"] = true,
+    house = false,
+    knoway = true,
+    ["local-pages"] = false,
     mail = true,
     map = true,
-    memory = true,
+    memory = false,
     memos = true,
     messages = true,
-    minesweeper = true,
-    music = true,
-    ["neon-drop"] = true,
+    minesweeper = false,
+    music = false,
+    ["neon-drop"] = false,
     notes = true,
-    ["number-merge"] = true,
+    ["number-merge"] = false,
     phone = true,
     photos = true,
-    picstagram = true,
+    picstagram = false,
+    streetfeed = false, -- Deepweb is the separate bundled public anonymous room.
     radio = true,
     settings = true,
-    ["sky-flappy"] = true,
+    ["sky-flappy"] = false,
     skypic = true,
-    skyride = true,
-    snake = true,
-    ["tower-stack"] = true,
+    skyride = false,
+    snake = false,
+    ["tower-stack"] = false,
     weather = true,
     ["weazel-news"] = true,
 }
@@ -500,7 +501,7 @@ Config.Memos = {
 
 Config.EasyShare = {
     Enabled = true,
-    DefaultVisibility = "everyone", -- everyone, contacts or hidden
+    DefaultVisibility = "hidden", -- require deliberate opt-in before nearby sharing exposes presence/data
     MaximumDistance = 15.0,
     HistoryLimit = 50,
     PendingSeconds = 30,
@@ -536,7 +537,7 @@ Config.DarkChat = {
 }
 
 Config.Mail = {
-    Domain = "ifruit.com",
+    Domain = "civicnet.gov",
     LocalPartMinLength = 3,
     LocalPartMaxLength = 32,
     PasswordMinLength = 6,
@@ -846,7 +847,7 @@ Config.CrewLink = {
     PasswordMaxLength = 72,
     GroupNameMinLength = 3,
     GroupNameMaxLength = 32,
-    MaximumGroupsPerProfile = 5,
+    MaximumGroupsPerProfile = 1,
     MaximumMembersPerGroup = 16,
     InviteCodeLength = 8,
     InviteLifetimeSeconds = 30,
@@ -878,7 +879,7 @@ Config.Calendar = {
 -- Configurator is disabled, otherwise /phonepanel and its persisted defaults.
 -- The bundled vehicle uses modelName "knowayest"; a verified custom model can also be configured.
 Config.Knoway = {
-    VehicleModel = "",
+    VehicleModel = "knowayest",
     DriverModel = "s_m_m_autoshop_01",
     PaymentAccount = "bank",
     Currency = "$",
@@ -1487,12 +1488,23 @@ if IsDuplicityVersion() then
     -- -------------------------------------------------------------------------
 
     Config.Server = {
-        -- Keep these values private and stable. Changing a pepper invalidates existing app passwords.
-        PasscodePepper = "f626581802800478346266e66414d8e6f2c28050214a593c25901904c162bffe",
-        CrewLinkPasswordPepper = "2751e5729aee4955a529c1a87104b58fbe1d7280b18b66264236028caa06eb47",
-        FlipTokPasswordPepper = "a85ea307680f1205a4fda03be8af18ecf7edf16ffc83450b90cac7e41a9719a7",
-        PicstagramPasswordPepper = "653e41dd19aba5ef750a668ad1886273ba7d0e0420bd5c745748df80a6e22676",
+        -- These convars are non-replicated; this server-only block never runs on clients.
+        PasscodePepper = GetConvar("sky_phone_passcode_pepper", ""),
+        CrewLinkPasswordPepper = GetConvar("sky_phone_crewlink_pepper", ""),
+        FlipTokPasswordPepper = GetConvar("sky_phone_fliptok_pepper", ""),
+        PicstagramPasswordPepper = GetConvar("sky_phone_picstagram_pepper", ""),
     }
+    local phone_pepper_fields = {
+        PasscodePepper = "sky_phone_passcode_pepper",
+        CrewLinkPasswordPepper = "sky_phone_crewlink_pepper",
+        FlipTokPasswordPepper = "sky_phone_fliptok_pepper",
+        PicstagramPasswordPepper = "sky_phone_picstagram_pepper",
+    }
+    for field, convar in pairs(phone_pepper_fields) do
+        if type(Config.Server[field]) ~= "string" or #Config.Server[field] < 32 then
+            error(("[sky_phone] Set a unique server-only value of at least 32 characters for %s before enabling player credentials."):format(convar))
+        end
+    end
 
     -- -------------------------------------------------------------------------
     -- Company directory

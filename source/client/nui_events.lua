@@ -10,6 +10,7 @@ local relays_with_data = {
     ["sky_phone:crewlink:changed"] = "crewlink:changed",
     ["sky_phone:messages:changed"] = "messages:changed",
     ["sky_phone:darkchat:changed"] = "darkchat:changed",
+    ["sky_phone:deepweb:changed"] = "deepweb:changed",
 }
 
 local relays_without_data = {

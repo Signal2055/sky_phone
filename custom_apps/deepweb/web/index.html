@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <!-- MONOLITH-UI design tokens (Gate 7): served cross-resource from the
+       monolith-ui resource's files{}. If monolith-ui is stopped this 404s
+       harmlessly — every var(--mono-*, <legacy>) below keeps the pre-
+       unification palette as its fallback. Accent is a rogue phosphor
+       green literal, NOT a dept token — deepweb is not a Directorate
+       service, and cyan reads official. -->
+  <link rel="stylesheet" href="https://cfx-nui-monolith-ui/web/tokens.css">
+  <title>Deepweb</title>
+  <style>
+    :root{font-family:var(--mono-font-editorial,Inter),ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--mono-color-text,#e5e7eb);background:var(--mono-color-void,#080b10);font-synthesis:none;font-weight:450;--muted:var(--mono-color-muted,#858d9b);--line:var(--mono-edge-struct,#202834);--green:#6bff5e;--red:var(--mono-status-error,#ff596c)}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 90% 0%,#143016 0,transparent 36%),linear-gradient(160deg,#0c1119,#080b10 52%);font-size:14px}button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.app{max-width:560px;min-height:100vh;margin:auto;padding:22px 18px 36px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px}.brand{display:flex;align-items:center;gap:11px}.mark{width:38px;height:38px;border:1px solid #4aa055;background:#0c2410;color:var(--green);display:grid;place-items:center;font-weight:900;font-size:19px;clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%)}h1{font-size:16px;letter-spacing:.14em;margin:0;color:#f2f7f8}.sub,.muted{color:var(--muted);font-size:11px}.signal{display:flex;align-items:center;gap:6px;color:#85d9b2;font-size:10px;letter-spacing:.1em}.dot{width:6px;height:6px;border-radius:50%;background:#76dfaa;box-shadow:0 0 10px #76dfaa}.notice{margin:15px 0;padding:11px 12px;border:1px solid #584c2c;background:#211d12;color:#cabb8b;font-size:11px;line-height:1.5}.notice strong{color:#e5cc79;letter-spacing:.08em}.toolbar{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}.toolbar h2{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#aab4c3}.ghost,.primary{border:1px solid #31404b;background:#111821;border-radius:4px;padding:8px 11px;font-size:11px}.primary{color:#061115;background:var(--green);border-color:var(--green);font-weight:750}.ghost:hover{border-color:var(--green)}.feed{display:grid;gap:10px}.post{border:1px solid var(--line);background:linear-gradient(145deg,#111720,#0c1118);padding:14px;border-radius:5px}.post-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}.author{font-size:12px;color:#c8d5de;font-weight:700}.tag{color:#768394;font-size:10px;margin-left:7px}.time{font-size:10px;color:#737d8c;white-space:nowrap}.post p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:0;color:#d4dbe3;font-size:13px}.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed #2b3440;line-height:1.6}.compose{position:sticky;bottom:0;margin-top:18px;padding:12px 0 6px;background:linear-gradient(180deg,transparent,#080b10 15%)}.compose-inner{border:1px solid #263441;background:#0d141b;padding:11px;border-radius:5px}.compose-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.compose-top label{font-size:10px;color:#9daaba;letter-spacing:.12em;text-transform:uppercase}.compose-top span{font-size:10px;color:#657281}input,textarea{width:100%;color:#e5e7eb;background:#080d13;border:1px solid #202b35;border-radius:3px;padding:10px;outline:none}input:focus,textarea:focus{border-color:#43a05c}input{margin-bottom:8px}textarea{min-height:87px;resize:vertical;line-height:1.45}input::placeholder,textarea::placeholder{color:#66717e}.compose-actions{display:flex;align-items:center;justify-content:space-between;margin-top:9px}.foot{font-size:9px;line-height:1.45;color:#66717e}.error{min-height:15px;color:var(--red);font-size:10px;margin-top:6px}.loading{color:var(--muted);padding:28px 0;text-align:center;font-size:12px}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top"><div class="brand"><div class="mark">D</div><div><h1>DEEPWEB</h1><div class="sub">Open net / live room</div></div></div><div class="signal"><i class="dot"></i> LINK ACTIVE</div></header>
+    <section class="notice"><strong>PUBLIC RELAY // MONITORED</strong><br>Anyone can read and post. Public aliases are not identities. The Directorate keeps a pseudonymous log of every transmission. Tap an author alias to open a sealed line in DarkChat.</section>
+    <div class="toolbar"><h2>Latest transmissions</h2><button class="ghost" id="refresh" type="button">↻ &nbsp;Refresh</button></div>
+    <section class="feed" id="feed" aria-live="polite"><div class="loading">Tuning into the public channel…</div></section>
+    <form class="compose" id="compose"><div class="compose-inner"><div class="compose-top"><label for="nickname">Optional alias</label><span id="count">0 / 24</span></div><input id="nickname" maxlength="24" autocomplete="off" placeholder="Leave blank for a fully anonymous post"><textarea id="body" maxlength="500" placeholder="Post to the open net…" required></textarea><div class="compose-actions"><span class="foot">Anyone can read or post.<br>Posts are logged under pseudonymous IDs.</span><button class="primary" id="send" type="submit">BROADCAST &nbsp;↗</button></div><div class="error" id="error" role="status"></div></div></form>
+  </main>
+  <script>
+  (()=>{
+    const APP_ID='deepweb', PROTOCOL=1;
+    const feed=document.querySelector('#feed'), form=document.querySelector('#compose'), nick=document.querySelector('#nickname'), body=document.querySelector('#body'), error=document.querySelector('#error'), count=document.querySelector('#count'), send=document.querySelector('#send');
+    let ready=false, posts=[], busy=false, requestSeq=0;
+    const inFlight=new Map();
+    async function bridge(method,payload={}){
+      const resource=typeof GetParentResourceName==='function'?GetParentResourceName():'sky_phone';
+      const callback=method.replace('.',':');
+      const response=await fetch(`https://${resource}/${callback}`,{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify(payload)});
+      if(!response.ok)throw new Error(`Channel returned ${response.status}`);
+      return response.json();
+    }
+    function hostRequest(method,payload){
+      const requestId=`dw-${++requestSeq}-${Date.now()}`;
+      return new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{inFlight.delete(requestId);reject(new Error('timeout'))},12000);
+        inFlight.set(requestId,{resolve,reject,timer});
+        parent.postMessage({type:'sky-phone-app:request',requestId,method,payload,protocolVersion:PROTOCOL},'*');
+      });
+    }
+    function text(el,value){el.textContent=value}
+    function render(){
+      feed.replaceChildren();
+      if(!posts.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No transmissions yet. The channel is quiet—for now.';feed.append(empty);return}
+      for(const post of posts){const card=document.createElement('article');card.className='post';const head=document.createElement('div');head.className='post-head';const who=post.authorContact?.postId?document.createElement('button'):document.createElement('span');who.className='author';who.textContent=post.nickname;if(who.tagName==='BUTTON'){who.type='button';who.title='Open a sealed DarkChat line with this author';who.addEventListener('click',()=>openDarkChat(post))}else{who.title='Private contact link unavailable'}const label=document.createElement('span');label.className='tag';label.textContent=post.authorContact?.postId?'PUBLIC · CONTACT':'PUBLIC';who.append(label);const time=document.createElement('time');time.className='time';time.textContent=post.createdAt;head.append(who,time);const content=document.createElement('p');content.textContent=post.body;card.append(head,content);feed.append(card)}
+    }
+    async function call(action,payload={}){const reply=await bridge('deepweb.'+action,payload);if(!reply.success)throw new Error(reply.error||'request_failed');return reply.data}
+    async function relay(action,payload={}){const reply=await bridge('darkchat-e2e.'+action,payload);if(!reply.success)throw new Error(reply.error||'request_failed');return reply.data}
+    // Deepweb stays a public feed. Contacting an author hands the conversation
+    // to DarkChat, where the sealed line is created and read.
+    async function openDarkChat(post){
+      const who=post?.authorContact;
+      if(!who||typeof who.postId!=='string'){
+        error.textContent='This transmission cannot be addressed privately.';
+        return;
+      }
+      error.textContent='Opening a sealed line…';
+      try{
+        const invite=await relay('invite',{postId:who.postId});
+        const opened=await hostRequest('app.open',{appId:'darkchat-secure',data:{inviteId:invite?.inviteId}});
+        if(opened&&opened.success===false){
+          error.textContent='Line registered in DarkChat. Open it from the app drawer to reply.';
+        }else{
+          error.textContent='';
+        }
+      }catch(e){
+        const messages={register_key_first:'Open DarkChat once to register your device key first.',recipient_not_on_darkchat:'That alias has not installed DarkChat yet.',self_contact:'You cannot open a line to yourself.',post_not_found:'That transmission is no longer available.',rate_limited:'Contact request throttled. Wait before trying again.'};
+        error.textContent=messages[e.message]||'Could not open a sealed line: '+e.message;
+      }
+    }
+    async function load(){if(!ready)return;error.textContent='';feed.innerHTML='<div class="loading">Pulling transmissions…</div>';try{const data=await call('public-list');posts=Array.isArray(data?.posts)?data.posts:[];render()}catch(e){feed.replaceChildren();const empty=document.createElement('div');empty.className='empty';empty.textContent='The public channel is unreachable. Retry when the line clears.';feed.append(empty);error.textContent='Channel error: '+e.message}}
+    window.addEventListener('message',event=>{
+      const m=event.data;if(!m||typeof m!=='object'||m.appId!==APP_ID)return;
+      if(m.type==='sky-phone-app:context'){
+        if(m.protocolVersion!==PROTOCOL)return;
+        event.source?.postMessage({type:'sky-phone-app:ready',protocolVersion:PROTOCOL,appId:APP_ID},'*');
+        return;
+      }
+      if(m.type==='sky-phone-app:response'){
+        const pending=inFlight.get(m.requestId);
+        if(!pending)return;
+        inFlight.delete(m.requestId);
+        clearTimeout(pending.timer);
+        pending.resolve(m);
+        return;
+      }
+      if(m.type==='sky-phone-app:message'&&m.payload?.event==='deepweb:changed')load();
+      if(m.type==='sky-phone-app:open'){ready=true;load();}
+    });
+    nick.addEventListener('input',()=>text(count,`${nick.value.length} / 24`));
+    document.querySelector('#refresh').addEventListener('click',load);
+    form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const nickname=nick.value.trim(),message=body.value.trim();if(!message)return;if(nickname.length>24||message.length>500){error.textContent='Handle or transmission exceeds the channel limit.';return}busy=true;send.disabled=true;error.textContent='';try{await call('public-post',{nickname,body:message});body.value='';await load()}catch(e){error.textContent=e.message==='rate_limited'?'Transmission throttled. Wait before broadcasting again.':'Broadcast failed: '+e.message}finally{busy=false;send.disabled=false}});
+    // The iframe context handshake is also emitted on load for the native Sky bridge.
+    window.addEventListener('load',()=>{parent.postMessage({type:'sky-phone-app:ready',protocolVersion:PROTOCOL,appId:APP_ID},'*')});
+  })();
+  </script>
+</body>
+</html>

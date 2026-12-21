@@ -30,13 +30,13 @@ Config = {}
 
 -- Core, framework and device
 Config.Bridge = {
-    Framework = "auto", -- auto, esx, qbox, qb
+    Framework = "qbox", -- auto, esx, qbox, qb
     -- auto, ak47, codem, core, jaksam, jpr, lj, mf, one, origen, ox, ps, qb, qs, smx, tgiann, hex, esx
     -- Compatibility aliases: qb-inv -> qb, qbox -> ox
-    Inventory = "auto",
+    Inventory = "ox",
     Locale = "en",
     CallbackTimeout = 15000,
-    Debug = false, -- true: show debug/info output; warnings and errors are always shown
+    Debug = true, -- true: show debug/info output; warnings and errors are always shown
 }
 
 Config.Command = "phone"
@@ -59,54 +59,54 @@ Config.Phone = {
         Enabled = true, -- hold the configured control to hide the cursor and look around; independent of AllowMovement
         Control = 19, -- INPUT_CHARACTER_WHEEL (Left Alt by default); a GTA control ID, not a keyboard key
     },
-    DevelopmentCommand = true,
-    DeviceName = "iFruit Phone",
+    DevelopmentCommand = false,
+    DeviceName = "CIVIC DECK",
 }
 
 -- Server-wide availability for bundled apps. Set an entry to false to hide it
 -- from every phone, the App Store and per-device app management.
 Config.Apps = {
     ["app-store"] = true,
-    banking = true,
-    billing = true,
+    banking = false,
+    billing = false,
     calculator = true,
     calendar = true,
     camera = true,
-    citymarkt = true,
+    citymarkt = false,
     citywarn = true,
     clock = true,
     companies = true,
-    crewlink = true,
-    crypto = true,
-    darkchat = true,
-    feather = true,
-    flare = true,
-    fliptok = true,
-    garage = true,
+    crewlink = false,
+    crypto = false,
+    darkchat = false,
+    feather = false,
+    flare = false,
+    fliptok = false,
+    garage = false,
     health = true,
-    house = true,
-    knoway = false, -- Configure the bundled knowayest model (or a verified custom model), then enable.
-    ["local-pages"] = true,
+    house = false,
+    knoway = true,
+    ["local-pages"] = false,
     mail = true,
     map = true,
-    memory = true,
+    memory = false,
     memos = true,
     messages = true,
-    minesweeper = true,
-    music = true,
-    ["neon-drop"] = true,
+    minesweeper = false,
+    music = false,
+    ["neon-drop"] = false,
     notes = true,
-    ["number-merge"] = true,
+    ["number-merge"] = false,
     phone = true,
     photos = true,
-    picstagram = true,
+    picstagram = false,
     radio = true,
     settings = true,
-    ["sky-flappy"] = true,
+    ["sky-flappy"] = false,
     skypic = true,
-    skyride = true,
-    snake = true,
-    ["tower-stack"] = true,
+    skyride = false,
+    snake = false,
+    ["tower-stack"] = false,
     weather = true,
     ["weazel-news"] = true,
 }
@@ -449,7 +449,7 @@ Config.Memos = {
 
 Config.EasyShare = {
     Enabled = true,
-    DefaultVisibility = "everyone", -- everyone, contacts or hidden
+    DefaultVisibility = "hidden", -- everyone, contacts or hidden
     MaximumDistance = 15.0,
     HistoryLimit = 50,
     PendingSeconds = 30,
@@ -485,7 +485,7 @@ Config.DarkChat = {
 }
 
 Config.Mail = {
-    Domain = "ifruit.com",
+    Domain = "civicnet.gov",
     LocalPartMinLength = 3,
     LocalPartMaxLength = 32,
     PasswordMinLength = 6,
@@ -795,7 +795,7 @@ Config.CrewLink = {
     PasswordMaxLength = 72,
     GroupNameMinLength = 3,
     GroupNameMaxLength = 32,
-    MaximumGroupsPerProfile = 5,
+    MaximumGroupsPerProfile = 1,
     MaximumMembersPerGroup = 16,
     InviteCodeLength = 8,
     InviteLifetimeSeconds = 30,
@@ -827,7 +827,7 @@ Config.Calendar = {
 -- Configurator is disabled, otherwise /phonepanel and its persisted defaults.
 -- The bundled vehicle uses modelName "knowayest"; a verified custom model can also be configured.
 Config.Knoway = {
-    VehicleModel = "",
+    VehicleModel = "knowayest",
     DriverModel = "s_m_m_autoshop_01",
     PaymentAccount = "bank",
     Currency = "$",

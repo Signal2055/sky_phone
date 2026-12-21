@@ -47,7 +47,6 @@ local RESERVED_APP_IDS = {
     clock = true,
     companies = true,
     crewlink = true,
-    darkchat = true,
     feather = true,
     flare = true,
     fliptok = true,
@@ -76,10 +75,13 @@ local RESERVED_APP_IDS = {
     snake = true,
     ["tower-stack"] = true,
     weather = true,
+    darkchat = true,
+    deepweb = true,
 }
 
 local bundled_manifests = {}
 local bundled_manifests_by_id = {}
+local reserved_bundled_ids = { darkchat = true, deepweb = true }
 
 SkyPhoneApps = SkyPhoneApps or {}
 SkyPhoneApps.ProtocolVersion = 1
@@ -292,7 +294,7 @@ local function normalize_manifest(folder, definition)
     if not valid_id then
         return nil, id_error
     end
-    if RESERVED_APP_IDS[app_id] then
+    if RESERVED_APP_IDS[app_id] and not reserved_bundled_ids[app_id] then
         return nil, "reserved_app_id"
     end
     if folder ~= app_id then
@@ -347,6 +349,11 @@ local function normalize_manifest(folder, definition)
     )
     if definition.developer ~= nil and not developer then
         return nil, developer_error
+    end
+
+    local store, store_error = SkyPhoneApps.NormalizeStoreOptions(definition.store)
+    if not store then
+        return nil, store_error
     end
 
     local category = definition.category or "utilities"
@@ -418,6 +425,7 @@ local function normalize_manifest(folder, definition)
         permissions = permissions,
         removable = definition.removable ~= false,
         schemaVersion = SkyPhoneApps.ProtocolVersion,
+        store = store,
         screenshots = screenshots,
         version = version,
     }

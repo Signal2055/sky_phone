@@ -27,6 +27,7 @@ shared_scripts {
     'source/shared/cellular.lua',
     'source/shared/cell_tower_props.lua',
     'source/shared/custom_apps.lua',
+    'source/shared/custom_app_manifests.lua',
     'source/bridge/phones/shared.lua',
     'source/bridge/phones/shared/lb.lua',
     'source/bridge/phones/shared/seventeen.lua',
@@ -161,6 +162,7 @@ server_scripts {
     'source/server/messages.lua',
     'source/server/easyshare.lua',
     'source/server/darkchat.lua',
+    'source/server/phone_darkchat_e2e.lua',
     'source/server/flare.lua',
     'source/server/mail.lua',
     'source/server/finance_providers.lua',
@@ -198,6 +200,7 @@ server_scripts {
 
 files {
     'config/locales/*.lua',
+    'custom_apps/**',
     'source/html/index.html',
     'source/html/display.html',
     'source/html/assets/**',

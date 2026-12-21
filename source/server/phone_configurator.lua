@@ -38,6 +38,8 @@ end
 
 local FIXED_CONFIG_PATHS = {
     CommandPermissions = true,
+    Server = true,
+    PhoneConfigurator = true,
     ["AdminPanel.AdminGroups"] = true,
     CustomTones = true,
     ["TestData.AdminGroups"] = true,

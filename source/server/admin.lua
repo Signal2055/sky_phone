@@ -11,7 +11,6 @@ local BUILTIN_APPS = {
     companies = true,
     crewlink = true,
     crypto = true,
-    darkchat = true,
     feather = true,
     flare = true,
     fliptok = true,
@@ -42,6 +41,7 @@ local BUILTIN_APPS = {
     ["tower-stack"] = true,
     weather = true,
     ["weazel-news"] = true,
+    darkchat = true,
 }
 
 local DEFAULT_INSTALLED_APPS = {

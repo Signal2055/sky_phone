@@ -1338,6 +1338,75 @@ local schema = {
         tableOptions = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
     },
     {
+        name = "sky_phone_deepweb_posts",
+        columns = {
+            { name = "id", type = "CHAR(36) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "author_pseudonym", type = "VARCHAR(35) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "author_identifier", type = "VARCHAR(80) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "nickname", type = "VARCHAR(24) NOT NULL" },
+            { name = "body", type = "VARCHAR(500) NOT NULL" },
+            { name = "status", type = "ENUM('visible', 'removed') NOT NULL DEFAULT 'visible'" },
+            { name = "created_at", type = "DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)" },
+        },
+        primaryKey = "id",
+        indexes = {
+            { name = "idx_sky_phone_deepweb_feed", columns = "(`status`, `created_at`, `id`)" },
+            { name = "idx_sky_phone_deepweb_author", columns = "(`author_pseudonym`, `created_at`, `id`)" },
+        },
+        tableOptions = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+    },
+    {
+        name = "sky_phone_darkchat_e2e_keys",
+        columns = {
+            { name = "owner_identifier", type = "VARCHAR(80) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "public_key", type = "VARCHAR(512) NOT NULL" },
+            { name = "fingerprint", type = "CHAR(16) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "created_at", type = "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP" },
+            { name = "updated_at", type = "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" },
+        },
+        primaryKey = "owner_identifier",
+        tableOptions = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+    },
+    {
+        name = "sky_phone_darkchat_e2e_invites",
+        columns = {
+            { name = "id", type = "CHAR(36) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "requester_identifier", type = "VARCHAR(80) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "recipient_identifier", type = "VARCHAR(80) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "status", type = "ENUM('pending', 'accepted', 'declined') NOT NULL DEFAULT 'pending'" },
+            { name = "created_at", type = "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP" },
+            { name = "updated_at", type = "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" },
+        },
+        primaryKey = "id",
+        uniqueKeys = {
+            { name = "uniq_sky_phone_darkchat_e2e_pair", columns = "(`requester_identifier`, `recipient_identifier`)" },
+        },
+        indexes = {
+            { name = "idx_sky_phone_darkchat_e2e_recipient", columns = "(`recipient_identifier`, `status`, `created_at`)" },
+            { name = "idx_sky_phone_darkchat_e2e_requester", columns = "(`requester_identifier`, `status`, `created_at`)" },
+        },
+        tableOptions = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+    },
+    {
+        name = "sky_phone_darkchat_e2e_messages",
+        columns = {
+            { name = "id", type = "CHAR(36) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "invite_id", type = "CHAR(36) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "sender_identifier", type = "VARCHAR(80) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "iv", type = "CHAR(16) NOT NULL", characterSet = "ascii", collation = "ascii_bin" },
+            { name = "ciphertext", type = "TEXT NOT NULL" },
+            { name = "created_at", type = "DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)" },
+        },
+        primaryKey = "id",
+        indexes = {
+            { name = "idx_sky_phone_darkchat_e2e_messages", columns = "(`invite_id`, `created_at`, `id`)" },
+        },
+        foreignKeys = {
+            { column = "invite_id", references = "`sky_phone_darkchat_e2e_invites` (`id`) ON DELETE CASCADE" },
+        },
+        tableOptions = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+    },
+    {
         name = "sky_phone_darkchat_profiles",
         columns = {
             { name = "id", type = "BIGINT UNSIGNED NOT NULL AUTO_INCREMENT" },
@@ -3318,6 +3387,21 @@ local schema = {
 }
 
 schema[#schema + 1] = SkyPhoneConfiguratorSchema
+
+-- One-time move from the old conflated public table name. Private E2E data
+-- remains in its own tables; public text/author metadata is not copied there.
+local public_post_table = Bridge.Database.Query([[
+    SELECT TABLE_NAME AS `name` FROM INFORMATION_SCHEMA.TABLES
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('sky_phone_darkchat_public_posts', 'sky_phone_deepweb_posts')
+]], {})
+local existing_public_posts = {}
+for _, row in ipairs(public_post_table) do existing_public_posts[row.name] = true end
+if existing_public_posts.sky_phone_darkchat_public_posts and not existing_public_posts.sky_phone_deepweb_posts then
+    Bridge.Database.Query("RENAME TABLE `sky_phone_darkchat_public_posts` TO `sky_phone_deepweb_posts`", {})
+elseif existing_public_posts.sky_phone_darkchat_public_posts and existing_public_posts.sky_phone_deepweb_posts then
+    Bridge.Debug("warn", "[sky_phone] Both legacy and Deepweb post tables exist; retaining both without merging them.", { always = true })
+end
+
 
 SkyPhoneAppDatabase.Remember(schema)
 Bridge.Database.Migrate("sky_phone", SkyPhoneAppDatabase.Filter(schema))

@@ -20,7 +20,8 @@ Config.Media = {
     -- then open Dashboard > Tokens and create a token with Media access. Keep
     -- this server-only token private and paste it here.
     FiveManage = {
-        ApiKey = "",
+        -- Token lives in secrets.cfg (gitignored): set sky_phone_fivemanage_media_key
+        ApiKey = GetConvar("sky_phone_fivemanage_media_key", ""),
         BaseUrl = "https://api.fivemanage.com/api/v3/file",
         RequestTimeoutMs = 10000,
         UploadTimeoutMs = 25000,

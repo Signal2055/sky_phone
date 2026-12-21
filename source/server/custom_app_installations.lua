@@ -83,6 +83,9 @@ end
 function SkyPhoneApps.CheckAppAccess(source, app_id)
     local policy = SkyPhoneApps.GetPolicy(app_id)
     if not policy then return false, "app_policy_required" end
+    if policy.bundled and SkyPhone.IsAppEnabled(app_id) == false then
+        return false, "disabled"
+    end
     local session, session_error = SkyPhone.RequireSession(source)
     if not session then return false, session_error.error end
     local request = {
@@ -98,6 +101,9 @@ function SkyPhoneApps.CheckAppAccess(source, app_id)
     if refreshed_error then return false, refreshed_error.error end
     return true
 end
+
+-- Deepweb author contact is handled by sky_phone:darkchat-e2e:invite, which
+-- owns the sealed-line model. No separate contact path exists here.
 
 Bridge.Callbacks.Register("sky_phone:custom-app:authorize", function(source, data)
     if not SkyPhone.AllowOperation(source, "custom_app_authorize", 120, 60) then
